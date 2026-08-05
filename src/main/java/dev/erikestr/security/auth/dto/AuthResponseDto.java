@@ -1,6 +1,6 @@
 package dev.erikestr.security.auth.dto;
 
-public record AuthResponse(
+public record AuthResponseDto(
         String token,
         String username,
         String email,
