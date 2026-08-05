@@ -1,0 +1,16 @@
+spring:
+    application:
+        name: security
+
+    datasource:
+        url: jdbc:postgresql://localhost:5432/students
+        username: ${DB_USERNAME}
+        password: ${DB_PASSWORD}
+        driver-class-name: org.postgresql.Driver
+
+    docker:
+        compose:
+            enabled: true # Automatically start docker-compose locally if needed
+
+    jpa:
+        show-sql: true # Helpful while developing
