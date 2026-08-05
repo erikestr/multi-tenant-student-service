@@ -3,14 +3,22 @@ spring:
         name: security
 
     datasource:
-        url: jdbc:postgresql://localhost:5432/students?createDatabaseIfNotExist=true
+        url: jdbc:postgresql://localhost:5432/students
         username: dev
         password: dev
         driver-class-name: org.postgresql.Driver
 
+    docker:
+        compose:
+            enabled: false
+
+    flyway:
+        enabled: true
+        locations: classpath:db/migration
+
     jpa:
         hibernate:
-            ddl-auto: update
+            ddl-auto: validate
         show-sql: true
 
 app:
