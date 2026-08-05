@@ -3,9 +3,9 @@ package dev.erikestr.security.auth.controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import dev.erikestr.security.auth.dto.AuthResponse;
-import dev.erikestr.security.auth.dto.LoginRequest;
-import dev.erikestr.security.auth.dto.RegisterRequest;
+import dev.erikestr.security.auth.dto.AuthResponseDto;
+import dev.erikestr.security.auth.dto.LoginRequestDto;
+import dev.erikestr.security.auth.dto.RegisterRequestDto;
 import dev.erikestr.security.auth.service.AuthService;
 import jakarta.validation.Valid;
 
@@ -25,17 +25,17 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<AuthResponseDto> login(@Valid @RequestBody LoginRequestDto request) {
 
-        AuthResponse response = authService.login(request);
+        AuthResponseDto response = authService.login(request);
 
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<AuthResponseDto> register(@Valid @RequestBody RegisterRequestDto request) {
 
-        AuthResponse response = authService.register(request);
+        AuthResponseDto response = authService.register(request);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }

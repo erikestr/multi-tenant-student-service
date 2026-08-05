@@ -2,7 +2,7 @@ package dev.erikestr.security.auth.dto;
 
 import jakarta.validation.constraints.NotBlank;
 
-public record LoginRequest(
+public record LoginRequestDto(
 
         @NotBlank(message = "Username is required") 
         String username,

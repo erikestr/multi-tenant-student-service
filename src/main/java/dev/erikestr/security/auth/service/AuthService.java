@@ -6,9 +6,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import dev.erikestr.security.auth.dto.AuthResponse;
-import dev.erikestr.security.auth.dto.LoginRequest;
-import dev.erikestr.security.auth.dto.RegisterRequest;
+import dev.erikestr.security.auth.dto.AuthResponseDto;
+import dev.erikestr.security.auth.dto.LoginRequestDto;
+import dev.erikestr.security.auth.dto.RegisterRequestDto;
 import dev.erikestr.security.auth.exception.EmailAlreadyRegisteredException;
 import dev.erikestr.security.auth.exception.UsernameAlreadyTakenException;
 import dev.erikestr.security.security.user.model.Role;
@@ -35,7 +35,7 @@ public class AuthService {
     // concurrency both requests can pass the check, and the loser hits a
     // DataIntegrityViolationException handled in GlobalExceptionHandler.
     @Transactional
-    public AuthResponse register(RegisterRequest request) {
+    public AuthResponseDto register(RegisterRequestDto request) {
 
         if (userRepository.existsByUsername(request.username())) {
             throw new UsernameAlreadyTakenException(request.username());
@@ -59,7 +59,7 @@ public class AuthService {
         return generateAuthResponse(token, savedUser.getUsername(), savedUser.getEmail(), savedUser.getRole());
     }
 
-    public AuthResponse login(LoginRequest request) {
+    public AuthResponseDto login(LoginRequestDto request) {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.username(), request.password()));
 
@@ -71,8 +71,8 @@ public class AuthService {
         return generateAuthResponse(token, user.getUsername(), user.getEmail(), user.getRole());
     }
 
-    private AuthResponse generateAuthResponse(String token, String username, String email, Role role) {
-        return new AuthResponse(
+    private AuthResponseDto generateAuthResponse(String token, String username, String email, Role role) {
+        return new AuthResponseDto(
                 token,
                 username,
                 email,
