@@ -1,0 +1,25 @@
+spring:
+    application:
+        name: security
+
+    datasource:
+        url: jdbc:postgresql://localhost:5432/students?createDatabaseIfNotExist=true
+        username: dev
+        password: dev
+        driver-class-name: org.postgresql.Driver
+
+    jpa:
+        hibernate:
+            ddl-auto: update
+        show-sql: true
+
+app:
+    jwt:
+        # Base64-encoded 256-bit key. HS256 requires at least 256 bits or jjwt
+        # refuses to sign with a WeakKeyException.
+        # The literal below is a DEV default only: in any real environment set
+        # JWT_SECRET in the environment so the key never lives in the repo.
+        secret: ${JWT_SECRET:0I7iKjwk/UAy9Zu3RCZKCFsV7bAvi9oQg8EO6tx2KHI=}
+        # 1 hour. Short-lived on purpose: there is no revocation list, so the
+        # expiry is the only thing that retires a stolen token.
+        expiration-ms: 3600000

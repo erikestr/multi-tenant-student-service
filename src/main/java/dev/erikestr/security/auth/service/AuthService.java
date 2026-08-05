@@ -1,0 +1,82 @@
+package dev.erikestr.security.auth.service;
+
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import dev.erikestr.security.auth.dto.AuthResponse;
+import dev.erikestr.security.auth.dto.LoginRequest;
+import dev.erikestr.security.auth.dto.RegisterRequest;
+import dev.erikestr.security.auth.exception.EmailAlreadyRegisteredException;
+import dev.erikestr.security.auth.exception.UsernameAlreadyTakenException;
+import dev.erikestr.security.security.user.model.Role;
+import dev.erikestr.security.security.user.model.User;
+import dev.erikestr.security.security.user.repository.UserRepository;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class AuthService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
+
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+            AuthenticationManager authenticationManager) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.authenticationManager = authenticationManager;
+    }
+
+    // The existsBy checks below only exist to return a friendly 409.
+    // The real guarantee is the unique constraint on the users table: under
+    // concurrency both requests can pass the check, and the loser hits a
+    // DataIntegrityViolationException handled in GlobalExceptionHandler.
+    @Transactional
+    public AuthResponse register(RegisterRequest request) {
+
+        if (userRepository.existsByUsername(request.username())) {
+            throw new UsernameAlreadyTakenException(request.username());
+        }
+
+        if (userRepository.existsByEmail(request.email())) {
+            throw new EmailAlreadyRegisteredException(request.email());
+        }
+
+        User user = new User(
+                request.username(),
+                passwordEncoder.encode(request.password()),
+                request.email(),
+                Role.USER);
+
+        User savedUser = userRepository.save(user);
+
+        // Placeholder token until JWT integration
+        String token = "dummy-jwt-token-placeholder";
+
+        return generateAuthResponse(token, savedUser.getUsername(), savedUser.getEmail(), savedUser.getRole());
+    }
+
+    public AuthResponse login(LoginRequest request) {
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.username(), request.password()));
+
+        User user = (User) authentication.getPrincipal();
+
+        // Placeholder token until JWT integration
+        String token = "dummy-jwt-token-placeholder";
+
+        return generateAuthResponse(token, user.getUsername(), user.getEmail(), user.getRole());
+    }
+
+    private AuthResponse generateAuthResponse(String token, String username, String email, Role role) {
+        return new AuthResponse(
+                token,
+                username,
+                email,
+                role.name());
+    }
+
+}
