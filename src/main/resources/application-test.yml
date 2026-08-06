@@ -1,0 +1,21 @@
+spring:
+    # Disable Spring Boot Docker Compose integration during tests
+    # so Testcontainers manages the container lifecycles instead
+    docker:
+        compose:
+            enabled: false
+    datasource:
+        # We leave url, username, and password empty so Testcontainers fills them in,
+        # but we tell Spring/Flyway what driver to expect upfront.
+        driver-class-name: org.postgresql.Driver
+
+    jpa:
+        hibernate:
+            ddl-auto: validate # Ensures Flyway migrations match Hibernate mappings
+        show-sql: true
+
+app:
+    jwt:
+        # Use a fixed key specifically for tests to avoid relying on external ENV vars
+        secret: 0I7iKjwk/UAy9Zu3RCZKCFsV7bAvi9oQg8EO6tx2KHI=
+        expiration-ms: 60000 # 1 minute is plenty for unit/integration tests
