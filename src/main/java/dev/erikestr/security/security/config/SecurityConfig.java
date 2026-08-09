@@ -11,7 +11,9 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import dev.erikestr.security.jwt.JwtAuthenticationFilter;
 import dev.erikestr.security.security.handler.CustomAccessDeniedHandler;
 import dev.erikestr.security.security.handler.CustomAuthenticationEntryPoint;
 import dev.erikestr.security.security.user.model.Role;
@@ -21,59 +23,68 @@ import dev.erikestr.security.security.user.model.Role;
 @EnableMethodSecurity // Enables @PreAuthorize("hasRole('ADMIN')") on controller methods
 public class SecurityConfig {
 
-    private final AuthenticationProvider authenticationProvider;
-    private final CustomAuthenticationEntryPoint authenticationEntryPoint;
-    private final CustomAccessDeniedHandler accessDeniedHandler;
+        private final AuthenticationProvider authenticationProvider;
+        private final CustomAuthenticationEntryPoint authenticationEntryPoint;
+        private final CustomAccessDeniedHandler accessDeniedHandler;
+        private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    public SecurityConfig(AuthenticationProvider authenticationProvider,
-            CustomAuthenticationEntryPoint authenticationEntryPoint, CustomAccessDeniedHandler accessDeniedHandler) {
-        this.authenticationProvider = authenticationProvider;
-        this.authenticationEntryPoint = authenticationEntryPoint;
-        this.accessDeniedHandler = accessDeniedHandler;
-    }
+        public SecurityConfig(
+                        AuthenticationProvider authenticationProvider,
+                        CustomAuthenticationEntryPoint authenticationEntryPoint,
+                        CustomAccessDeniedHandler accessDeniedHandler,
+                        JwtAuthenticationFilter jwtAuthenticationFilter) {
+                this.authenticationProvider = authenticationProvider;
+                this.authenticationEntryPoint = authenticationEntryPoint;
+                this.accessDeniedHandler = accessDeniedHandler;
+                this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        }
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) {
+        @Bean
+        SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-        return http
-                // Disable CSRF for stateless REST APIs
-                .csrf(AbstractHttpConfigurer::disable)
+                return http
+                                // Disable CSRF for stateless REST APIs
+                                .csrf(AbstractHttpConfigurer::disable)
 
-                // Configure Http Request Permissions.
-                // Rules are evaluated IN ORDER and the FIRST match wins,
-                // so the most specific rules must come first.
-                .authorizeHttpRequests(auth -> auth
+                                // Configure Http Request Permissions.
+                                // Rules are evaluated IN ORDER and the FIRST match wins,
+                                // so the most specific rules must come first.
+                                .authorizeHttpRequests(auth -> auth
 
-                        // Public access
-                        .requestMatchers(HttpMethod.GET, "/").permitAll()
+                                                // Public access
+                                                .requestMatchers(HttpMethod.GET, "/").permitAll()
 
-                        // Public endpoints (Auth, Documentation, Health checks)
-                        .requestMatchers("/api/v1/auth/**").permitAll()
+                                                // Public endpoints (Auth, Documentation, Health checks)
+                                                .requestMatchers("/api/v1/auth/**").permitAll()
 
-                        // Students: every method, including GET, requires ROLE_ADMIN
-                        .requestMatchers("/api/v1/students/**").hasRole(Role.ADMIN.name())
+                                                // Students: every method, including GET, requires ROLE_ADMIN
+                                                .requestMatchers("/api/v1/students/**").hasRole(Role.ADMIN.name())
 
-                        // Anything not listed above requires authentication.
-                        // Deny-by-default: a new endpoint is protected until proven otherwise.
-                        .anyRequest().authenticated())
+                                                // Anything not listed above requires authentication.
+                                                // Deny-by-default: a new endpoint is protected until proven otherwise.
+                                                .anyRequest().authenticated())
 
-                // Use the default login
-                // .formLogin(Customizer.withDefaults())
+                                // Use the default login
+                                // .formLogin(Customizer.withDefaults())
 
-                // HTTP Basic Authentication for testing/APIs
-                .httpBasic(Customizer.withDefaults())
+                                // HTTP Basic Authentication for testing/APIs
+                                // .httpBasic(Customizer.withDefaults()) // removed after implementng jwt
 
-                // Set Session Management to Stateless (No HTTP Sessions)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                                // Register the Jwt filter BEFORE the standard username/password filter
+                                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
 
-                // Register AuthenticationProvider
-                .authenticationProvider(authenticationProvider)
+                                // Set Session Management to Stateless (No HTTP Sessions)
+                                .sessionManagement(session -> session
+                                                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-                // Exception managers
-                .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(authenticationEntryPoint) // 401
-                        .accessDeniedHandler(accessDeniedHandler)) // 403
+                                // Register AuthenticationProvider
+                                .authenticationProvider(authenticationProvider)
 
-                .build();
-    }
+                                // Exception managers
+                                .exceptionHandling(exceptions -> exceptions
+                                                .authenticationEntryPoint(authenticationEntryPoint) // 401
+                                                .accessDeniedHandler(accessDeniedHandler)) // 403
+
+                                .build();
+        }
 }

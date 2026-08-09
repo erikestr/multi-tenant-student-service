@@ -11,6 +11,7 @@ import dev.erikestr.security.auth.dto.LoginRequestDto;
 import dev.erikestr.security.auth.dto.RegisterRequestDto;
 import dev.erikestr.security.auth.exception.EmailAlreadyRegisteredException;
 import dev.erikestr.security.auth.exception.UsernameAlreadyTakenException;
+import dev.erikestr.security.jwt.JwtService;
 import dev.erikestr.security.security.user.model.Role;
 import dev.erikestr.security.security.user.model.User;
 import dev.erikestr.security.security.user.repository.UserRepository;
@@ -22,12 +23,18 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
+    private final JwtService jwtService;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-            AuthenticationManager authenticationManager) {
+    public AuthService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            AuthenticationManager authenticationManager,
+            JwtService jwtService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
+        this.jwtService = jwtService;
+
     }
 
     // The existsBy checks below only exist to return a friendly 409.
@@ -53,8 +60,8 @@ public class AuthService {
 
         User savedUser = userRepository.save(user);
 
-        // Placeholder token until JWT integration
-        String token = "dummy-jwt-token-placeholder";
+        // Generate rea JWT for the newly registered user
+        String token = jwtService.generateToken(savedUser);
 
         return generateAuthResponse(token, savedUser.getUsername(), savedUser.getEmail(), savedUser.getRole());
     }
@@ -65,8 +72,8 @@ public class AuthService {
 
         User user = (User) authentication.getPrincipal();
 
-        // Placeholder token until JWT integration
-        String token = "dummy-jwt-token-placeholder";
+        // Generate rea JWT for the authenticated user
+        String token = jwtService.generateToken(user);
 
         return generateAuthResponse(token, user.getUsername(), user.getEmail(), user.getRole());
     }
